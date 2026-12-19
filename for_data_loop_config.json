@@ -1,0 +1,66 @@
+{
+  "name": "Loop Data Load",
+  "email_notifications": {
+    "no_alert_for_skipped_runs": false
+  },
+  "webhook_notifications": {},
+  "timeout_seconds": 0,
+  "trigger": {
+    "pause_status": "UNPAUSED",
+    "file_arrival": {
+      "url": "/Volumes/incremental_data_load/landing/inbound/"
+    }
+  },
+  "max_concurrent_runs": 1,
+  "tasks": [
+    {
+      "task_key": "file_triggering_process",
+      "run_if": "ALL_SUCCESS",
+      "notebook_task": {
+        "notebook_path": "/Workspace/Users/jayantamaji0807@gmail.com/file_triggering_process",
+        "source": "WORKSPACE"
+      },
+      "timeout_seconds": 0,
+      "email_notifications": {},
+      "webhook_notifications": {},
+      "disabled": false
+    },
+    {
+      "task_key": "For_loop",
+      "depends_on": [
+        {
+          "task_key": "file_triggering_process"
+        }
+      ],
+      "run_if": "ALL_SUCCESS",
+      "for_each_task": {
+        "inputs": "{{tasks.file_triggering_process.values.tables_to_load}}",
+        "task": {
+          "task_key": "incremental_data_load",
+          "run_if": "ALL_SUCCESS",
+          "notebook_task": {
+            "notebook_path": "/Workspace/Users/jayantamaji0807@gmail.com/Incremental_data_load",
+            "base_parameters": {
+              "table_name": "{{input.table_name}}",
+              "primary_key_col": "{{input.primary_key_col}}",
+              "watermark_col": "{{input.watermark_col}}",
+              "date_col": "{{input.date_col}}"
+            },
+            "source": "WORKSPACE"
+          },
+          "timeout_seconds": 0,
+          "email_notifications": {},
+          "disabled": false
+        }
+      },
+      "timeout_seconds": 0,
+      "email_notifications": {},
+      "disabled": false
+    }
+  ],
+  "queue": {
+    "enabled": true
+  },
+  "performance_target": "PERFORMANCE_OPTIMIZED",
+  "parent_path": "/Workspace/Users/jayantamaji0807@gmail.com/databricks-incremental-pipeline/incremental_data_load_pipeline"
+}
